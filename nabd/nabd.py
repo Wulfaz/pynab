@@ -292,7 +292,11 @@ class Nabd:
                             has_non_sleep = True
                             break
                     if has_non_sleep:
+                        # Sleep after the other items: move on to the next
+                        # one (processing this sleep item again would loop
+                        # forever, growing the queue).
                         self.idle_queue.append(item)
+                        item = self.idle_queue.popleft()
                     else:
                         self.write_response_packet(item[0], STATUS_OK, item[1])
                         await self.set_state(State.ASLEEP)
