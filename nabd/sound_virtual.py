@@ -3,9 +3,8 @@ import time
 import wave
 from concurrent.futures import ThreadPoolExecutor
 
-from mpg123 import Mpg123  # type: ignore
-
 from .cancel import wait_with_cancel_event
+from .mpg123_compat import Mpg123
 from .sound import Sound
 
 
