@@ -12,6 +12,28 @@ from nabweatherd import models, rfid_data
 from nabweatherd.nabweatherd import NabWeatherd
 
 
+class FakeMeteoFranceClient:
+    """Météo-France client with fixed data. The tests used to call the live
+    API and failed whenever it answered with a weather class pynab does not
+    know (the rabbit then stays silent, so one packet is missing)."""
+
+    daily_forecast = [
+        {"weather12H": {"desc": "Pluie"}, "T": {"max": 9}},
+        {"weather12H": {"desc": "Ensoleillé"}, "T": {"max": 17}},
+    ]
+    rain_forecast = [{"rain": 1}, {"rain": 2}, {"rain": 1}]
+
+    def get_forecast_for_place(self, place):
+        forecast = unittest.mock.Mock()
+        forecast.daily_forecast = self.daily_forecast
+        return forecast
+
+    def get_rain(self, latitude, longitude):
+        rain = unittest.mock.Mock()
+        rain.forecast = self.rain_forecast
+        return rain
+
+
 def get_nabweatherd_instance(**kwargs):
     object = NabWeatherd()
     object.get_system_tz = lambda: "Europe/Paris"
@@ -117,6 +139,14 @@ class TestNabWeatherdDB(unittest.TestCase):
         postCode="35000",
     )
 
+    def setUp(self):
+        patcher = unittest.mock.patch(
+            "nabweatherd.nabweatherd.MeteoFranceClient",
+            FakeMeteoFranceClient,
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def tearDown(self):
         close_old_async_connections()
 
@@ -140,6 +170,11 @@ class TestNabWeatherdDB(unittest.TestCase):
         self.assertTrue("tomorrow_forecast_max_temp" in data)
         self.assertTrue("next_rain" in data)
         self.assertTrue("weather_animation_type" in data)
+        self.assertEqual(data["today_forecast_weather_class"], "Pluie")
+        self.assertEqual(data["today_forecast_max_temp"], 9)
+        self.assertEqual(data["tomorrow_forecast_weather_class"], "Ensoleillé")
+        self.assertEqual(data["tomorrow_forecast_max_temp"], 17)
+        self.assertTrue(data["next_rain"])
 
     def test_perform_both(self):
         service = get_nabweatherd_instance()
