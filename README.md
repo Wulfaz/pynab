@@ -1,8 +1,8 @@
 # Nabaztag en Python pour Raspberry Pi
 
 [![python-lint](https://github.com/Wulfaz/pynab/actions/workflows/python-lint.yml/badge.svg?branch=releng)](https://github.com/Wulfaz/pynab/actions/workflows/python-lint.yml)
-[![build (qemu)](https://github.com/Wulfaz/pynab/actions/workflows/arm-runner.yml/badge.svg?branch=bookworm)](https://github.com/Wulfaz/pynab/actions/workflows/arm-runner.yml)
-[![tests](https://github.com/Wulfaz/pynab/actions/workflows/tests-py311.yml/badge.svg?branch=bookworm)](https://github.com/Wulfaz/pynab/actions/workflows/tests-py311.yml)
+[![build (qemu)](https://github.com/Wulfaz/pynab/actions/workflows/arm-runner.yml/badge.svg?branch=trixie)](https://github.com/Wulfaz/pynab/actions/workflows/arm-runner.yml)
+[![tests](https://github.com/Wulfaz/pynab/actions/workflows/tests-py311.yml/badge.svg?branch=trixie)](https://github.com/Wulfaz/pynab/actions/workflows/tests-py311.yml)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 [![Twitter](https://img.shields.io/twitter/follow/nabaztagtagtag?label=Follow&style=social)](https://twitter.com/nabaztagtagtag)
 
@@ -16,7 +16,13 @@ Les schémas et fichiers de fabrication de ces deux cartes sont dans le reposito
 
 ## Images
 
-Les [releases](https://github.com/Wulfaz/pynab/releases) de ce fork sont des images [DietPi](https://dietpi.com/) basées sur Debian 12 (Bookworm), avec Python 3.11 et Pynab pré-installé. Elles ont été testées sur Raspberry Pi Zero W, dans un Nabaztag et un Nabaztag:tag. Avant de flasher la carte, lisez la section « Before you start » de la release : identifiants par défaut, assistant DietPi à la première connexion SSH, nom d'hôte quand il y a plusieurs lapins sur le même réseau.
+Les [releases](https://github.com/Wulfaz/pynab/releases) de ce fork sont des images [DietPi](https://dietpi.com/) avec Pynab pré-installé, testées sur Raspberry Pi Zero W, dans un Nabaztag et un Nabaztag:tag :
+- depuis la v1.0.2+wz2.0.0 : Debian 13 (Trixie), Python 3.13, noyau 6.18 ;
+- v1.0.2+wz1.0.0 : Debian 12 (Bookworm), Python 3.11, noyau 6.12.
+
+Avant de flasher la carte, lisez la section « Before you start » de la release : identifiants par défaut, assistant DietPi à la première connexion SSH, nom d'hôte quand il y a plusieurs lapins sur le même réseau.
+
+Un lapin en Bookworm reçoit les nouvelles versions de Pynab par la mise à jour habituelle (le code fonctionne sur les deux versions de Debian), mais son système reste en Bookworm. Pour passer en Trixie, il faut flasher la nouvelle image : la mise à niveau du système en place (Bookworm → Trixie) n'est pas prise en charge.
 
 Les anciennes images (Raspberry Pi OS ou DietPi en Bullseye) restent disponibles sur le dépôt [d'origine](https://github.com/nabaztag2018/pynab/releases).
 
@@ -26,7 +32,7 @@ Les releases actuelles (>0.7.x) ne fonctionnent pas sur les cartes 2018 (cf [#44
 
 ### 0. S'assurer que le système est bien à jour
 
-Le script d'installation requiert une version basée sur Debian 12 (Bookworm), avec Python 3.11. C'est la seule version testée par l'intégration continue de ce fork.
+Le script d'installation requiert une version basée sur Debian 13 (Trixie), avec Python 3.13, ou sur Debian 12 (Bookworm), avec Python 3.11. Ce sont les deux versions testées par l'intégration continue de ce fork (les images sont construites en Trixie).
 
 Debian 11 (Bullseye), avec Python 3.9, et Debian 10 (Buster), avec Python 3.7 ([Raspberry Pi OS Legacy](https://www.raspberrypi.com/software/operating-systems/#raspberry-pi-os-legacy)), sont encore acceptés par le script, sans garantie.
 
@@ -41,15 +47,17 @@ sudo apt-get upgrade
 
 - Son : le pilote dépend de votre carte TagTagTag:
    - Carte Maker Faire 2018 : [pilote HiFiBerry](https://web.archive.org/web/20170914003528/support.hifiberry.com/hc/en-us/articles/205377651-Configuring-Linux-4-x-or-higher)
-   - Carte Ulule 2019 : [pilote WM8960 - branche tagtagtag-sound](https://github.com/pguyot/wm8960/tree/tagtagtag-sound)
+   - Carte Ulule 2019 : [pilote WM8960 - branche kernel-6.18](https://github.com/Wulfaz/wm8960/tree/kernel-6.18)
 
- - Oreilles : [pilote tagtagtag-ears](https://github.com/pguyot/tagtagtag-ears)
+ - Oreilles : [pilote tagtagtag-ears - branche kernel-6.18](https://github.com/Wulfaz/tagtagtag-ears/tree/kernel-6.18)
 
  - Lecteur RFID :
-   - [pilote CR14](https://github.com/Wulfaz/cr14/tree/kernel-6.12) (Nabaztag:tag uniquement, non requis sur les Nabaztag, mais installé par les mises à jour). Ce fork du [pilote d'origine](https://github.com/pguyot/cr14) corrige la lecture des tags avec les noyaux 6.x de Bookworm.
-   - [pilote st25r391x](https://github.com/pguyot/st25r391x) (carte NFC 2022 pour Nabaztag & Nabaztag:tag)
+   - [pilote CR14 - branche kernel-6.18](https://github.com/Wulfaz/cr14/tree/kernel-6.18) (Nabaztag:tag uniquement, non requis sur les Nabaztag, mais installé par les mises à jour). Il corrige la lecture des tags avec les noyaux 6.x.
+   - [pilote st25r391x - branche kernel-6.18](https://github.com/Wulfaz/st25r391x/tree/kernel-6.18) (carte NFC 2022 pour Nabaztag & Nabaztag:tag)
 
-Les 'kernel headers' sont nécessaires pour la compilation des pilotes. Sur Bookworm, le paquet correspond au noyau installé (`linux-image-rpi-v6` → `linux-headers-rpi-v6`) :
+Ces branches `kernel-6.18` sont des forks des pilotes d'origine de [pguyot](https://github.com/pguyot) et se compilent avec les noyaux de Trixie (6.18) et de Bookworm (6.12). Le script d'installation les clone et les compile lui-même.
+
+Les 'kernel headers' sont nécessaires pour la compilation des pilotes. Sur Trixie et Bookworm, le paquet correspond au noyau installé (`linux-image-rpi-v6` → `linux-headers-rpi-v6`) :
 ```sh
 sudo apt-get install gcc make device-tree-compiler linux-headers-rpi-v6
 ```
@@ -60,6 +68,8 @@ Sur les versions plus anciennes, le paquet s'appelle `raspberrypi-kernel-headers
 ```sh
 sudo apt-get install postgresql libpq-dev git python3 python3-venv python3-dev gettext nginx openssl libssl-dev libffi-dev libmpg123-dev libasound2-dev libatlas-base-dev libgfortran5 libopenblas-dev liblapack-dev zram-tools
 ```
+Sur Trixie, `libatlas-base-dev` n'existe plus : retirez-le de la liste (le script d'installation s'en passe).
+
 Sur DietPi les paquets suivants sont aussi nécessaires:
 ```sh
 sudo apt-get install alsa-utils xz-utils avahi-daemon
@@ -68,7 +78,7 @@ sudo apt-get install alsa-utils xz-utils avahi-daemon
 ### 3. Récupérer le code
 
 ```sh
-git clone -b bookworm https://github.com/Wulfaz/pynab.git
+git clone -b trixie https://github.com/Wulfaz/pynab.git
 cd pynab
 ```
 

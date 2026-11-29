@@ -149,7 +149,7 @@ if [ $upgrade -eq 1 ]; then
   fi
 else
   if [ $ci_chroot -eq 0 -a ! -e "/dev/ear0" ]; then
-    echo "Please install ears driver https://github.com/pguyot/tagtagtag-ears"
+    echo "Please install ears driver https://github.com/Wulfaz/tagtagtag-ears (branch ${driver_branch})"
     exit 1
   fi
 fi
@@ -201,7 +201,7 @@ if [ $upgrade -eq 1 ]; then
 else
   if [ $ci_chroot -eq 0 -a ! -e "/dev/rfid0" -a ! -e "/dev/nfc0" ]; then
     echo "If you have a TAGTAG with the original RFID card, you may want to install cr14 RFID driver https://github.com/Wulfaz/cr14 (branch ${driver_branch})"
-    echo "If you have a 2022 NFC card, you need to install st25r391x RFID driver https://github.com/pguyot/st25r391x"
+    echo "If you have a 2022 NFC card, you need to install st25r391x RFID driver https://github.com/Wulfaz/st25r391x (branch ${driver_branch})"
   fi
 fi
 

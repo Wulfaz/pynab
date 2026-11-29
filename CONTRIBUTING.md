@@ -4,8 +4,10 @@ Thank you so much for contributing to the project. All contributions are
 welcome. Please take a moment to review these guidelines. Following them will
 ensure the contribution process is easy and effective for everyone involved.
 
-This fork runs Pynab on Debian 12 (Bookworm) with Python 3.11. Its development
-branch is `bookworm`; `releng` is the branch release images are built from.
+This fork runs Pynab on Debian 13 (Trixie) with Python 3.13, and still on
+Debian 12 (Bookworm) with Python 3.11. Its development branch is `trixie`;
+`releng` is the branch release images are built from. The `bookworm` branch is
+frozen at v1.0.2+wz1.0.0.
 Problems that also happen on the [original project](https://github.com/nabaztag2018/pynab)
 are best reported there too.
 
@@ -15,7 +17,7 @@ are best reported there too.
 
 Please **Check [existing issues](https://github.com/Wulfaz/pynab/issues)** to make sure the
 bug was not already reported. If you are running latest release, make sure the
-bug was not fixed on `bookworm` branch by checking closed issues as well.
+bug was not fixed on `trixie` branch by checking closed issues as well.
 
 If you're unable to find an open issue addressing the problem,
 [open a new one](https://github.com/Wulfaz/pynab/issues/new). Be sure to include as much
@@ -39,7 +41,7 @@ discussion first about what you are proposing by filing
 
 ### Submitting patches
 
-Please open a new GitHub pull request with the patch, against the `bookworm`
+Please open a new GitHub pull request with the patch, against the `trixie`
 branch. Before submitting, please
 read the guide below about developing. We are more likely to accept
 patches for existing issues / enhancements.
@@ -72,7 +74,7 @@ git remote add fork https://github.com/YOUR_GITHUB_USERNAME/pynab.git
 To develop your code, create a local branch with a name that makes sense.
 ```
 git fetch origin
-git checkout -b feature-name origin/bookworm
+git checkout -b feature-name origin/trixie
 ```
 
 At anytime, you can run tests locally (on the rabbit) by first stopping pynab
@@ -94,7 +96,7 @@ Once you are happy with the result, rebase and push it to a dedicated branch on
 your own GitHub fork.
 ```
 git fetch origin
-git rebase origin/bookworm
+git rebase origin/trixie
 git push fork HEAD:feature-name
 ```
 
@@ -111,16 +113,16 @@ If your pull request is related to an open issue *XXX*, make sure your initial c
 starts with *Resolves #XXX*, so that the pull request is automatically linked to the issue.
 
 Tests will be run through GitHub Actions, covering code style, code quality
-and unit tests (Python 3.11), and building a Bookworm image in an emulated
-Raspberry Pi Zero.
+and unit tests (Python 3.11 and 3.13), and building a Trixie image in an
+emulated Raspberry Pi Zero.
 
 If tests fail, fix them and push to the branch, either with new commits or
 by amending. Once tests pass, your request will be reviewed.
 
-At any time, if you did commit your changes, you can go back to `bookworm` with:
+At any time, if you did commit your changes, you can go back to `trixie` with:
 ```
 git fetch origin
-git checkout bookworm
+git checkout trixie
 bash upgrade.sh
 ```
 
@@ -143,7 +145,7 @@ messages, drivers and dependencies.
 
 6. Do your tests...
 
-7. Switch back to the default branch: `git checkout bookworm`
+7. Switch back to the default branch: `git checkout trixie`
 
 8. Rollback Pynab environment:
      - if needed (when PR had changes in drivers, dependencies, data models or localisation messages) do a full upgrade: `bash upgrade.sh`

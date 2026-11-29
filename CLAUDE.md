@@ -4,13 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Pynab drives Nabaztag (v1) and Nabaztag:tag (v2) rabbits fitted with a TagTagTag card on a Raspberry Pi Zero W (ARMv6, one core, 512 MB) or Zero 2 W. This fork (Wulfaz/pynab) runs it on DietPi / Debian 12 Bookworm with the system Python 3.11, Django 4.2 and PostgreSQL. README.md (French) and CONTRIBUTING.md (English) are the user and contributor docs; `index.md` is a symlink to README.md for GitHub Pages.
+Pynab drives Nabaztag (v1) and Nabaztag:tag (v2) rabbits fitted with a TagTagTag card on a Raspberry Pi Zero W (ARMv6, one core, 512 MB) or Zero 2 W. This fork (Wulfaz/pynab) runs it on DietPi / Debian 13 Trixie (system Python 3.13, kernel 6.18, PostgreSQL 17) and still supports Debian 12 Bookworm (Python 3.11, kernel 6.12), with Django 5.2 on both. README.md (French) and CONTRIBUTING.md (English) are the user and contributor docs; `index.md` is a symlink to README.md for GitHub Pages.
 
 ## Branches and releases
 
-- `bookworm`: development branch. A push runs the Python 3.11 tests and builds an image (no release).
-- `releng`: release branch, fast-forwarded from `bookworm`. A push builds the image and creates a **draft prerelease** tagged `latest`.
-- `release`: what published images and community rabbits follow (the web upgrade page warns when a rabbit does not track `origin/release`). Fast-forward it from `bookworm`, then push a tag: `git push fork bookworm:release`, then `git tag vX.Y.Z+wzA.B.C && git push fork <tag>`. A tag builds the image and a full release (NabBlockly from `master` on Erlang/OTP 24+).
+- `trixie`: development branch and GitHub default since v1.0.2+wz2.0.0. A push runs the Python 3.11 and 3.13 tests and builds a Trixie image (no release).
+- `bookworm`: frozen at v1.0.2+wz1.0.0 (Bookworm image), kept for reference.
+- `releng`: release branch, fast-forwarded from `trixie`. A push builds the image and creates a **draft prerelease** tagged `latest`.
+- `release`: what published images and community rabbits follow (the web upgrade page warns when a rabbit does not track `origin/release`). Fast-forward it from `trixie`, then push a tag: `git push fork trixie:release`, then `git tag vX.Y.Z+wzA.B.C && git push fork <tag>`. A tag builds the image and a full release (NabBlockly from `master` on Erlang/OTP 24+).
 - Versions: `v<upstream base>+wz<fork version>`. The upstream base stays `1.0.2` until upstream releases again. `wz1.x.y` = Bookworm fixes and features, `wz2.0.0` = Trixie, `wz3.0.0` = Forky.
 - `fl`: f-laurens' branch (Bullseye, Python 3.9), the base of this fork. `nabaztag2018/pynab` is the original upstream.
 - Release gotcha: `marvinpinto/action-automatic-releases` cannot find an existing *draft*, so every `releng` push creates a new draft holding only the commits since the previous build. After each build, copy the previous draft's notes (the "Before you start" section and the full changelog) into the new one, delete the old draft only with the maintainer's OK, then set `tag_name=latest` on the new one (`gh api -X PATCH repos/Wulfaz/pynab/releases/<id>`).
@@ -50,12 +51,20 @@ On a rabbit, `/opt/pynab` belongs to `dietpi`: run git and upgrades as that user
   - Other folders: `sounds/`, `locale/` (gettext), `templates/`, and `rfid_data.py` for the data stored on a tag.
   - A new service must also be added to `INSTALLED_APPS` in `nabweb/settings.py`, and to `TAG_APPLICATIONS` in `nabd/rfid.py` if it handles tags.
 - **`nabweb`** is the Django configuration site (gunicorn behind nginx). Its views talk to nabd over the same protocol, e.g. RFID tag reading and writing in `nabweb/views.py`.
-- **Speech:** Kaldi ASR with grammar-adapted FR/EN models (`asr/`, `nabd/asr.py`), then snips NLU (`nabd/nlu.py`). Both depend on wheels rebuilt for Python 3.11 and armv6l (py-kaldi-asr, snips-nlu-parsers/utils forks on GitHub releases). `requirements.txt` selects them with platform and Python-version markers.
-- **Kernel drivers** are built on the rabbit against the running kernel: `wm8960` (sound), `tagtagtag-ears`, `cr14` (v2 RFID reader, from the Wulfaz fork, branch `kernel-6.12`) and `st25r391x` (2022 NFC card). `install.sh` clones, builds and installs them. `upgrade.sh` reboots the rabbit when a driver was rebuilt.
+- **Speech:** Kaldi ASR with grammar-adapted FR/EN models (`asr/`, `nabd/asr.py`), then snips NLU (`nabd/nlu.py`). Both depend on wheels rebuilt for Python 3.11/3.13 and armv6l (py-kaldi-asr, snips-nlu-parsers/utils forks on GitHub releases). `requirements.txt` selects them with platform and Python-version markers.
+- **Kernel drivers** are built on the rabbit against the running kernel: `wm8960` (sound), `tagtagtag-ears`, `cr14` (v2 RFID reader) and `st25r391x` (2022 NFC card), all from the Wulfaz forks, branch `kernel-6.18` (builds on 6.12 and 6.18). Upgrades switch existing clones to these branches. `install.sh` clones, builds and installs them. `upgrade.sh` reboots the rabbit when a driver was rebuilt.
 
 ## Install and image scripts
 
 - `install.sh` installs or upgrades pynab on a rabbit: venv, pip, migrations, gettext, NLU training, nginx, drivers, systemd. Its modes are `--upgrade`, `--makerfaire2018`, `ci-chroot` and `ci-chroot-test`.
 - `upgrade.sh` runs `git pull`, then `install.sh --upgrade`; the web interface's update button uses it. pip re-downloads the GitHub-hosted wheels on every run, so a bad Wi-Fi link makes it fail half-way with all services stopped. Re-run it, or start the services the way the end of `install.sh` does.
-- `setup` builds the release image inside `pguyot/arm-runner-action` (QEMU arm1176, DietPi Bookworm base); see `.github/workflows/arm-runner.yml`.
+- `setup` builds the release image inside `pguyot/arm-runner-action` (QEMU arm1176, DietPi Trixie base); see `.github/workflows/arm-runner.yml`.
 - The Pi Zero W has a single core: anything timing-sensitive (RFID polling, sound start, ASR) can be delayed by other work in nabd's event loop.
+
+## Trixie specifics
+
+- libmpg123 on armhf is built with a 64-bit `off_t` (time64 transition) and only exports `mpg123_open_64`, `mpg123_decode_frame_64`, ...: nabd uses `nabd/mpg123_compat.py` instead of the `mpg123` module directly. Without it the rabbit is silent (`undefined symbol: mpg123_open`).
+- glibc 2.41 refuses to load libraries that ask for an executable stack: `install.sh` runs `asr/clear_execstack.py` on Kaldi's bundled OpenBLAS. Kaldi itself reuses the raspbian12 armv6l tarball.
+- `libatlas-base-dev` no longer exists (`install.sh` checks the apt candidate); pyalsaaudio is 0.11.0 on Python 3.13 (0.9.0 does not build).
+- There is no supported in-place Bookworm → Trixie OS upgrade: Bookworm rabbits get the new code through `upgrade.sh`, users reflash to get Trixie.
+- Voice: opening the capture device takes ~1.4 s after the listen sound, so speech starting right after it is cut (known limitation, also on Bookworm, not treated as a bug).
