@@ -591,6 +591,13 @@ sudo mv /tmp/nabboot.py /lib/systemd/system-shutdown/nabboot.py
 sudo chown root /lib/systemd/system-shutdown/nabboot.py
 sudo chmod +x /lib/systemd/system-shutdown/nabboot.py
 
+# rebuild the drivers when apt installs a new kernel (image and headers hooks)
+sed -e "s|^inst_dir=/opt\$|inst_dir=${inst_dir}|" < nabboot/pynab-drivers > /tmp/pynab-drivers
+for hook_dir in /etc/kernel/postinst.d /etc/kernel/header_postinst.d; do
+  sudo install -D -o root -g root -m 755 /tmp/pynab-drivers ${hook_dir}/pynab-drivers
+done
+rm -f /tmp/pynab-drivers
+
 # setup Pynab logs rotation
 echo "Setting up Pynab logs rotation"
 cat > '/tmp/pynab' <<- END
