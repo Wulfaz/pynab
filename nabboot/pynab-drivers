@@ -1,0 +1,98 @@
+#!/bin/sh
+# Rebuild the TagTagTag kernel drivers (sound, ears, RFID, NFC) for a kernel
+# that apt installs, so the rabbit keeps its drivers after a kernel upgrade.
+#
+# install.sh installs this file twice:
+# - /etc/kernel/postinst.d/pynab-drivers, run by the kernel image package
+#   (arguments: VERSION IMAGE_PATH);
+# - /etc/kernel/header_postinst.d/pynab-drivers, run by the kernel headers
+#   package (argument: VERSION).
+# The build needs both packages on disk. The image hook defers to the headers
+# hook while the headers package of the same version is not configured yet,
+# and skips the build when the headers hook built after the image was unpacked
+# (stamp in /var/lib/pynab-drivers).
+#
+# apt runs kernel hooks with --exit-on-error: this hook always exits 0, so a
+# failed build never breaks an upgrade. Details go to /var/log/pynab-drivers.log.
+# To retry: rebuild_pynab_drivers -f (Pynab CLI), or run as root
+# /etc/kernel/header_postinst.d/pynab-drivers VERSION.
+
+version="$1"
+hook=$(basename "$(dirname "$0")")
+inst_dir=/opt
+log=/var/log/pynab-drivers.log
+modules_dir=/lib/modules/${version}
+stamp=/var/lib/pynab-drivers/${version}
+
+[ -n "${version}" ] || exit 0
+
+if [ ! -d "${modules_dir}/kernel" ]; then
+  # headers hook before the image is unpacked: the image hook builds later
+  exit 0
+fi
+if [ ! -f "${modules_dir}/build/Makefile" ]; then
+  echo "Pynab: no kernel headers for ${version}, TagTagTag drivers not rebuilt." >&2
+  echo "Pynab: install linux-headers-${version}, then run rebuild_pynab_drivers -f." >&2
+  exit 0
+fi
+if [ "${hook}" = "postinst.d" ]; then
+  # A build takes ~15 min on a Pi Zero: build once per kernel upgrade.
+  status=$(dpkg-query -W -f='${Status}' "linux-headers-${version}" 2>/dev/null)
+  if [ -n "${status}" -a "${status}" != "install ok installed" ]; then
+    # the headers package is being installed too: its hook runs later
+    exit 0
+  fi
+  image_list=/var/lib/dpkg/info/linux-image-${version}.list
+  if [ -f "${stamp}" -a -f "${image_list}" ] && [ "${stamp}" -nt "${image_list}" ]; then
+    # the headers hook already built the drivers after this image was unpacked
+    exit 0
+  fi
+fi
+
+boot_config=/boot/config.txt
+[ -f /boot/firmware/config.txt ] && boot_config=/boot/firmware/config.txt
+
+failed=""
+for driver in wm8960 tagtagtag-ears cr14 st25r391x; do
+  dir=${inst_dir}/${driver}
+  [ -f "${dir}/Makefile" ] || continue
+  echo "Pynab: building ${driver} driver for kernel ${version}"
+  # cr14 and st25r391x share the reader slot: nabboot comments out the overlay
+  # of the reader that is absent, and 'make install' would enable it again.
+  overlay_disabled=0
+  case ${driver} in
+    cr14|st25r391x)
+      grep -q "^#dtoverlay=${driver}\$" ${boot_config} && overlay_disabled=1
+      ;;
+  esac
+  owner=$(stat -c '%u:%g' "${dir}")
+  # the Makefiles use $(PWD): build from the driver directory
+  if ! (
+    cd "${dir}" \
+      && make KERNELRELEASE="${version}" \
+      && make install KERNELRELEASE="${version}"
+  ) >> ${log} 2>&1; then
+    failed="${failed} ${driver}"
+  fi
+  (cd "${dir}" && make clean KERNELRELEASE="${version}") >> ${log} 2>&1
+  chown -R "${owner}" "${dir}"
+  if [ ${overlay_disabled} -eq 1 ]; then
+    sed -i -e "s/^dtoverlay=${driver}\$/#dtoverlay=${driver}/" ${boot_config}
+  fi
+done
+
+# Bookworm+: /boot/config.txt is a symlink to /boot/firmware/config.txt. Older
+# driver Makefiles edit it with 'sed -i', which replaces the symlink with a copy.
+if [ -f /boot/firmware/config.txt -a -f /boot/config.txt -a ! -L /boot/config.txt ] \
+   && ! grep -q "has moved to /boot/firmware" /boot/config.txt; then
+  mv /boot/config.txt /boot/firmware/config.txt
+  ln -s firmware/config.txt /boot/config.txt
+fi
+
+if [ -n "${failed}" ]; then
+  rm -f "${stamp}"
+  echo "Pynab: build failed for${failed} (see ${log}): run rebuild_pynab_drivers -f." >&2
+else
+  mkdir -p "$(dirname "${stamp}")" && touch "${stamp}"
+fi
+exit 0
