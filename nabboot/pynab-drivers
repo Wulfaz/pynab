@@ -13,16 +13,18 @@
 # (stamp in /var/lib/pynab-drivers).
 #
 # apt runs kernel hooks with --exit-on-error: this hook always exits 0, so a
-# failed build never breaks an upgrade. Details go to /var/log/pynab-drivers.log.
+# failed build never breaks an upgrade. The last build's output goes to
+# /var/lib/pynab-drivers/build.log (DietPi keeps /var/log in RAM and empties it).
 # To retry: rebuild_pynab_drivers -f (Pynab CLI), or run as root
 # /etc/kernel/header_postinst.d/pynab-drivers VERSION.
 
 version="$1"
 hook=$(basename "$(dirname "$0")")
 inst_dir=/opt
-log=/var/log/pynab-drivers.log
 modules_dir=/lib/modules/${version}
-stamp=/var/lib/pynab-drivers/${version}
+state_dir=/var/lib/pynab-drivers
+stamp=${state_dir}/${version}
+log=${state_dir}/build.log
 
 [ -n "${version}" ] || exit 0
 
@@ -52,6 +54,8 @@ fi
 boot_config=/boot/config.txt
 [ -f /boot/firmware/config.txt ] && boot_config=/boot/firmware/config.txt
 
+mkdir -p ${state_dir}
+echo "Pynab: building TagTagTag drivers for kernel ${version} ($(date))" > ${log}
 failed=""
 for driver in wm8960 tagtagtag-ears cr14 st25r391x; do
   dir=${inst_dir}/${driver}
@@ -93,6 +97,6 @@ if [ -n "${failed}" ]; then
   rm -f "${stamp}"
   echo "Pynab: build failed for${failed} (see ${log}): run rebuild_pynab_drivers -f." >&2
 else
-  mkdir -p "$(dirname "${stamp}")" && touch "${stamp}"
+  touch "${stamp}"
 fi
 exit 0
