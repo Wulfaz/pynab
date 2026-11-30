@@ -86,12 +86,26 @@ sync_boot_config() {
 
 build_and_install_driver() {
   driver=${1}
+  # cr14 and st25r391x drive the same reader slot: nabboot enables the overlay
+  # of the reader it detects and comments out the other. 'make install'
+  # uncomments it, so keep a disabled reader overlay disabled.
+  boot_config=/boot/config.txt
+  [ -f /boot/firmware/config.txt ] && boot_config=/boot/firmware/config.txt
+  overlay_disabled=0
+  case ${driver} in
+    cr14|st25r391x)
+      grep -q "^#dtoverlay=${driver}\$" ${boot_config} && overlay_disabled=1
+      ;;
+  esac
   for dir in /lib/modules/*/build
   do
     kernel=$(basename $(dirname ${dir}))
     echo "Building ${driver} driver for kernel ${kernel}"
     make KERNELRELEASE=${kernel} && sudo make install KERNELRELEASE=${kernel} && sync_boot_config && make clean KERNELRELEASE=${kernel}
   done
+  if [ $overlay_disabled -eq 1 ]; then
+    sudo sed -i -e "s/^dtoverlay=${driver}\$/#dtoverlay=${driver}/" ${boot_config}
+  fi
 }
 
 if [ $upgrade -eq 1 -a $makerfaire2018 -eq 0 -a -d ${inst_dir}/wm8960 ]; then
