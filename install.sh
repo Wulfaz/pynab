@@ -597,9 +597,21 @@ if [ ! -f "/etc/avahi/services/pynab.service" ]; then
 END
   sudo mv /tmp/pynab.service /etc/avahi/services/pynab.service
 fi
-if [ ! -f "/etc/avahi/services/nabblocky.service" ]; then
+# Older installs named this file nabblocky.service (typo). Rename it, and its
+# pynab_cli disabled form (.off), so pynab_cli can toggle the advertisement.
+avahi_dir="/etc/avahi/services"
+for suffix in "" ".off"; do
+  if [ -f "${avahi_dir}/nabblocky.service${suffix}" ]; then
+    if [ -f "${avahi_dir}/nabblockly.service" -o -f "${avahi_dir}/nabblockly.service.off" ]; then
+      sudo rm -f "${avahi_dir}/nabblocky.service${suffix}"
+    else
+      sudo mv "${avahi_dir}/nabblocky.service${suffix}" "${avahi_dir}/nabblockly.service${suffix}"
+    fi
+  fi
+done
+if [ ! -f "${avahi_dir}/nabblockly.service" -a ! -f "${avahi_dir}/nabblockly.service.off" ]; then
   echo "Setting up Avahi service for NabBlockly"
-  cat > '/tmp/nabblocky.service' <<- END
+  cat > '/tmp/nabblockly.service' <<- END
 <?xml version="1.0" standalone='no'?><!--*-nxml-*-->
 <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
 <!-- See avahi.service(5) for more information about this configuration file -->
@@ -613,7 +625,7 @@ if [ ! -f "/etc/avahi/services/nabblocky.service" ]; then
   </service>
 </service-group>
 END
-  sudo mv /tmp/nabblocky.service /etc/avahi/services/nabblocky.service
+  sudo mv /tmp/nabblockly.service ${avahi_dir}/nabblockly.service
 fi
 
 if [ -e /tmp/pynab.upgrade.reboot ]; then
