@@ -59,6 +59,7 @@ On a rabbit, `/opt/pynab` belongs to `dietpi`: run git and upgrades as that user
 - **`nabweb`** is the Django configuration site (gunicorn behind nginx). Its views talk to nabd over the same protocol, e.g. RFID tag reading and writing in `nabweb/views.py`.
 - **Speech:** Kaldi ASR with grammar-adapted FR/EN models (`asr/`, `nabd/asr.py`), then snips NLU (`nabd/nlu.py`). Both depend on wheels rebuilt for Python 3.11/3.13 and armv6l (py-kaldi-asr, snips-nlu-parsers/utils forks on GitHub releases). `requirements.txt` selects them with platform and Python-version markers.
 - **Kernel drivers** are built on the rabbit against the running kernel: `wm8960` (sound), `tagtagtag-ears`, `cr14` (v2 RFID reader) and `st25r391x` (2022 NFC card), all from the Wulfaz forks, branch `kernel-6.18` (builds on 6.12 and 6.18). Upgrades switch existing clones to these branches. `install.sh` clones, builds and installs them. `upgrade.sh` reboots the rabbit when a driver was rebuilt.
+- **Pynab CLI** (`/opt/pynab_cli`, linked into `~/bin`) comes from the `Wulfaz/pynab_cli` fork, branch `release`: its `rebuild_pynab_drivers` clones the Wulfaz driver forks. Upgrades move clones of `f-laurens/pynab_cli` to the fork.
 
 ## Install and image scripts
 
