@@ -14,7 +14,13 @@ Pynab drives Nabaztag (v1) and Nabaztag:tag (v2) rabbits fitted with a TagTagTag
 - `release`: what published images and community rabbits follow (the web upgrade page warns when a rabbit does not track `origin/release`). Fast-forward it from `trixie`, then push a tag: `git push fork trixie:release`, then `git tag vX.Y.Z+wzA.B.C && git push fork <tag>`. A tag builds the image and a full release (NabBlockly from `master` on Erlang/OTP 24+).
 - Versions: `v<upstream base>+wz<fork version>`. The upstream base stays `1.0.2` until upstream releases again. `wz1.x.y` = Bookworm fixes and features, `wz2.0.0` = Trixie, `wz3.0.0` = Forky.
 - `fl`: f-laurens' branch (Bullseye, Python 3.9), the base of this fork. `nabaztag2018/pynab` is the original upstream.
-- Release gotcha: `marvinpinto/action-automatic-releases` cannot find an existing *draft*, so every `releng` push creates a new draft holding only the commits since the previous build. After each build, copy the previous draft's notes (the "Before you start" section and the full changelog) into the new one, delete the old draft only with the maintainer's OK, then set `tag_name=latest` on the new one (`gh api -X PATCH repos/Wulfaz/pynab/releases/<id>`).
+- Release gotchas (`marvinpinto/action-automatic-releases`):
+  - It cannot find an existing *draft*, so every `releng` push creates a new draft holding only the commits since the previous build. After each build, copy the previous draft's notes into the new one, delete the old draft only with the maintainer's OK, then set `tag_name=latest` on it (`gh api -X PATCH repos/Wulfaz/pynab/releases/<id>`).
+  - A tag build also creates a **draft** release (`draft: true`), published by hand after a test on a rabbit (`gh api -X PATCH .../releases/<id> -f tag_name=<tag> -F draft=false -f make_latest=true`). Its generated changelog can be empty (wz2.0.0): write the notes plus a changelog built from `git log <previous tag>..<tag>`.
+  - Always pass `tag_name` when PATCHing a draft: a PATCH without it detached the draft from its tag.
+  - Pushing `releng` and a tag on the same commit builds two images; for a release, cancel the `releng` Build run (its draft would duplicate the tag's).
+  - Publishing a draft recreates its tag (lightweight). Never re-push a release tag: the tag build would replace the release.
+  - Draft release URLs are `/releases/tag/untagged-*`; find drafts with `gh api repos/Wulfaz/pynab/releases`.
 
 ## Commands
 
@@ -60,6 +66,18 @@ On a rabbit, `/opt/pynab` belongs to `dietpi`: run git and upgrades as that user
 - `upgrade.sh` runs `git pull`, then `install.sh --upgrade`; the web interface's update button uses it. pip re-downloads the GitHub-hosted wheels on every run, so a bad Wi-Fi link makes it fail half-way with all services stopped. Re-run it, or start the services the way the end of `install.sh` does.
 - `setup` builds the release image inside `pguyot/arm-runner-action` (QEMU arm1176, DietPi Trixie base); see `.github/workflows/arm-runner.yml`.
 - The Pi Zero W has a single core: anything timing-sensitive (RFID polling, sound start, ASR) can be delayed by other work in nabd's event loop.
+
+## Porting to a new Debian release
+
+What the Trixie port (wz2.0.0, `git diff v1.0.2+wz1.0.0..v1.0.2+wz2.0.0`) had to touch, as a checklist for the next one (Forky, wz3.0.0):
+
+- CI: the DietPi base image URL in `arm-runner.yml` (`DietPi_RPi1-ARMv6-<Release>.img.xz`, test suite and image jobs), the branch lists in `arm-runner.yml` and `tests-py311.yml`, the Python version matrix in `tests-py311.yml`, and a quick driver build job (`drivers-trixie.yml`, arm-runner `dietpi:rpi_armv6_<release>`).
+- `install.sh`: the `VERSION_CODENAME` branches that pick the system Python, Kaldi's tarball (Trixie reuses the raspbian12 armv6l one) and its OpenBLAS fix-up, packages that disappeared (apt candidate checks), systemd directories that disappeared.
+- `setup`: kernel headers package, packages, rebar3 version for the Erlang/OTP release, driver branches.
+- `requirements.txt`: `python_version` markers for the new Python (Django, NLU stack, pyalsaaudio, mypy/django-stubs), and py-kaldi-asr wheels for it (cp3XX armv6l/armv7l/aarch64, Wulfaz/py-kaldi-asr releases). The snips-nlu-parsers/utils fork wheels are `py3-none` and need no rebuild, unless their Rust/Python build breaks.
+- Kernel drivers (wm8960, tagtagtag-ears, cr14, st25r391x): a Wulfaz fork branch that builds on the new kernel and the previous one.
+- Native libraries loaded through ctypes or old C modules (libmpg123's 64-bit `off_t`, glibc execstack): test sound, voice and RFID on a rabbit, not only CI.
+- Docs: README (fr), CONTRIBUTING, this file, release notes. Then the branch switch: new development branch as GitHub default, previous one frozen.
 
 ## Trixie specifics
 
