@@ -343,7 +343,7 @@ echo "Installing Pynab CLI."
 sudo apt-get install --no-install-recommends -y netcat-openbsd
 sudo mkdir -p ${inst_dir}/pynab_cli
 sudo chown ${owner}:${group} ${inst_dir}/pynab_cli
-sudo -u ${owner} git clone --depth 1 -b release https://github.com/f-laurens/pynab_cli ${inst_dir}/pynab_cli
+sudo -u ${owner} git clone --depth 1 -b release https://github.com/Wulfaz/pynab_cli ${inst_dir}/pynab_cli
 sudo git config --system --add safe.directory ${inst_dir}/pynab_cli
 sudo -u ${owner} mkdir -p ${home_dir}/bin
 cd ${home_dir}/bin

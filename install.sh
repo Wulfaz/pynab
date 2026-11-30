@@ -209,6 +209,11 @@ if [ $upgrade -eq 1 ]; then
   if [ -d ${inst_dir}/pynab_cli ]; then
     cd ${inst_dir}/pynab_cli
     sudo chown -R ${uid}:${gid} .
+    # Move clones of f-laurens/pynab_cli to the Wulfaz fork, whose
+    # rebuild_pynab_drivers uses the Wulfaz driver forks.
+    if ! git remote get-url origin | grep -q "Wulfaz/pynab_cli"; then
+      git remote set-url origin https://github.com/Wulfaz/pynab_cli
+    fi
     pull=`git pull`
     if [ "$pull" != "Already up to date." ]; then
       sudo -u ${owner} mkdir -p ${home_dir}/bin
@@ -218,14 +223,14 @@ if [ $upgrade -eq 1 ]; then
   else
     sudo mkdir -p ${inst_dir}/pynab_cli
     sudo chown ${uid}:${gid} ${inst_dir}/pynab_cli
-    git clone -b release https://github.com/f-laurens/pynab_cli ${inst_dir}/pynab_cli
+    git clone -b release https://github.com/Wulfaz/pynab_cli ${inst_dir}/pynab_cli
     sudo -u ${owner} mkdir -p ${home_dir}/bin
     cd ${home_dir}/bin
     sudo -u ${owner} ln -fs ${inst_dir}/pynab_cli/bin/* .
   fi
 else
   if [ $ci_chroot -eq 0 -a ! -d "${inst_dir}/pynab_cli" ]; then
-    echo "You may want to install Pynab CLI from https://github.com/f-laurens/pynab_cli"
+    echo "You may want to install Pynab CLI from https://github.com/Wulfaz/pynab_cli"
   fi
 fi
 
