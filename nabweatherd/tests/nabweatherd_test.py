@@ -78,6 +78,46 @@ class TestNabWeatherd(unittest.TestCase):
                 NabWeatherd.WEATHER_CLASSES[french][0],
             )
 
+    def test_icon_classes(self):
+        # Unknown descriptions fall back on the picture code (upstream #371)
+        service = get_nabweatherd_instance()
+        cases = {
+            "p1j": "sunny",
+            "p2n": "sunny",
+            "p2bisn": "cloudy",
+            "p3bisj": "cloudy",
+            "p4n": "cloudy",
+            "p7bisj": "foggy",
+            "p13terj": "rainy",
+            "p15n": "rainy",
+            "p16j": "stormy",
+            "p22tern": "snowy",
+            "p24bisj": "rainy",
+            "p28n": "stormy",
+        }
+        for icon, sky in cases.items():
+            weather_class = service.normalize_weather_class("Nouveau", icon)
+            self.assertEqual(
+                NabWeatherd.WEATHER_CLASSES[weather_class][0], sky, icon
+            )
+        for icon in (None, "", "p31j", "p0j", "x14j", "p14jx"):
+            self.assertIsNone(service.normalize_weather_class("Nouveau", icon))
+        # A known description wins: p2bis is "Variable", cloudy
+        self.assertEqual(
+            service.normalize_weather_class("Variable", "p2bisj"), "Variable"
+        )
+
+    def test_forecast_without_weather(self):
+        service = get_nabweatherd_instance()
+        self.assertIsNone(service.forecast_weather_class({"weather12H": None}))
+        self.assertIsNone(service.forecast_weather_class({}))
+        self.assertEqual(
+            service.forecast_weather_class(
+                {"weather12H": {"desc": None, "icon": "p14j"}}
+            ),
+            "Pluie",
+        )
+
     UNKNOWN_CLASS_DATA = {
         "weather_animation_type": "weather_only",
         "current_weather_class": None,

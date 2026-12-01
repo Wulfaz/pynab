@@ -2,6 +2,7 @@ import datetime
 import logging
 import os
 import random
+import re
 import sys
 
 from asgiref.sync import sync_to_async
@@ -284,6 +285,26 @@ class NabWeatherd(NabInfoService):
         "Storms": ("stormy", STORMY_INFO_ANIMATION),
     }
 
+    # Météo-France picture codes, e.g. "p14bisj": picture 14, variant "bis",
+    # day ("n": night). Descriptions can be new or in English, pictures do
+    # not depend on the language (upstream #371): a picture gives the class
+    # when the description is unknown. Pictures with the same number share a
+    # class, except p2 ("Eclaircies", sunny) and p2bis ("Variable", cloudy).
+    # Ranges from the pictures seen with known descriptions, the others as
+    # other Météo-France clients classify them.
+    ICON_RE = re.compile(r"(p(\d+)(?:bis|ter|quater)?)[jn]?")
+    ICON_EXCEPTIONS = {"p2bis": "Variable"}
+    ICON_CLASSES = (
+        (range(1, 3), "Ensoleillé"),
+        (range(3, 5), "Couvert"),
+        (range(5, 9), "Brouillard"),
+        (range(9, 16), "Pluie"),
+        (range(16, 17), "Orages"),
+        (range(17, 24), "Neige"),
+        (range(24, 26), "Risque de grêle"),
+        (range(26, 31), "Orages"),
+    )
+
     weather_bedtime_done = False
     weather_wakeup_done = False
 
@@ -497,18 +518,12 @@ class NabWeatherd(NabInfoService):
                 next_rain = False
                 # todo : prevenir que les infos de rain ne sont pas dispo
 
-        current_weather_class = self.normalize_weather_class(
-            data[0]["weather12H"]["desc"]
-        )
-        today_forecast_weather_class = self.normalize_weather_class(
-            data[0]["weather12H"]["desc"]
-        )
+        current_weather_class = self.forecast_weather_class(data[0])
+        today_forecast_weather_class = self.forecast_weather_class(data[0])
 
         today_forecast_max_temp = int(data[0]["T"]["max"])
 
-        tomorrow_forecast_weather_class = self.normalize_weather_class(
-            data[1]["weather12H"]["desc"]
-        )
+        tomorrow_forecast_weather_class = self.forecast_weather_class(data[1])
         tomorrow_forecast_max_temp = int(data[1]["T"]["max"])
 
         return {
@@ -521,10 +536,40 @@ class NabWeatherd(NabInfoService):
             "tomorrow_forecast_max_temp": tomorrow_forecast_max_temp,
         }
 
-    def normalize_weather_class(self, weather_class):
+    def forecast_weather_class(self, daily_forecast):
+        weather = daily_forecast.get("weather12H") or {}
+        return self.normalize_weather_class(
+            weather.get("desc"), weather.get("icon")
+        )
+
+    def normalize_weather_class(self, weather_class, icon=None):
+        """
+        Return the WEATHER_CLASSES key for a Météo-France description, or,
+        when the description is unknown, for its picture code. None if both
+        are unknown.
+        """
         if weather_class in NabWeatherd.WEATHER_CLASSES:
             return weather_class
-        logging.warning(f"unexpected weather class: {weather_class}")
+        icon_class = NabWeatherd.icon_weather_class(icon)
+        logging.warning(
+            f"unexpected weather class: {weather_class} (icon: {icon}, "
+            f"using: {icon_class})"
+        )
+        return icon_class
+
+    @staticmethod
+    def icon_weather_class(icon):
+        if icon is None:
+            return None
+        match = NabWeatherd.ICON_RE.fullmatch(icon)
+        if match is None:
+            return None
+        if match.group(1) in NabWeatherd.ICON_EXCEPTIONS:
+            return NabWeatherd.ICON_EXCEPTIONS[match.group(1)]
+        number = int(match.group(2))
+        for numbers, weather_class in NabWeatherd.ICON_CLASSES:
+            if number in numbers:
+                return weather_class
         return None
 
     def get_animation(self, info_data):
