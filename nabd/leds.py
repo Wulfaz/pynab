@@ -1,4 +1,5 @@
 import abc
+import math
 import time
 from enum import Enum, unique
 from threading import Condition, Lock, Thread
@@ -55,6 +56,15 @@ class LedsSoft(Leds, metaclass=abc.ABCMeta):
     PULSING_STEPS = 40  # number of steps to reach target color
 
     def __init__(self):
+        # Brightness at each step of a pulse, from 0 to 1 and back: a
+        # cosine, slow near black and near the color, like breathing. A
+        # linear ramp only touches the color for one short step, which looks
+        # dimmer.
+        steps = self.PULSING_STEPS
+        self.pulse_curve = [
+            (1 - math.cos(math.pi * step / steps)) / 2
+            for step in range(2 * steps)
+        ]
         self.condition = Condition()
         self.pending = []
         self.pulsing = {}
@@ -75,17 +85,7 @@ class LedsSoft(Leds, metaclass=abc.ABCMeta):
                             show = True
                             if self.last_pulse is None:
                                 self.last_pulse = time.time()
-                            color_incr = (
-                                r / self.PULSING_STEPS,
-                                g / self.PULSING_STEPS,
-                                b / self.PULSING_STEPS,
-                            )
-                            self.pulsing[led] = (
-                                (r, g, b),
-                                (0, 0, 0),
-                                1,
-                                color_incr,
-                            )
+                            self.pulsing[led] = ((r, g, b), 0)
                         elif cmd == "set":
                             if led in self.pulsing:
                                 del self.pulsing[led]
@@ -100,47 +100,17 @@ class LedsSoft(Leds, metaclass=abc.ABCMeta):
                         self.last_pulse = next_pulse
                         next_pulse = next_pulse + self.PULSING_RATE
                         new_pulsing = {}
-                        for led, pulse in self.pulsing.items():
-                            (
-                                target,
-                                (current_r, current_g, current_b),
-                                direction,
-                                incr,
-                            ) = pulse
-                            (target_r, target_g, target_b) = target
-                            (incr_r, incr_g, incr_b) = incr
-                            if (
-                                direction == 1
-                                and target_r == int(current_r)
-                                and target_g == int(current_g)
-                                and target_b == int(current_b)
-                            ):
-                                direction = -1
-                            elif (
-                                direction == -1
-                                and int(current_r) == 0
-                                and int(current_g) == 0
-                                and int(current_b) == 0
-                            ):
-                                direction = 1
-                            if direction == 1:
-                                new_r = min(current_r + incr_r, target_r)
-                                new_g = min(current_g + incr_g, target_g)
-                                new_b = min(current_b + incr_b, target_b)
-                            else:
-                                new_r = max(current_r - incr_r, 0)
-                                new_g = max(current_g - incr_g, 0)
-                                new_b = max(current_b - incr_b, 0)
+                        for led, ((r, g, b), step) in self.pulsing.items():
+                            step = (step + 1) % len(self.pulse_curve)
+                            level = self.pulse_curve[step]
                             self.do_set(
-                                led, int(new_r), int(new_g), int(new_b)
+                                led,
+                                round(r * level),
+                                round(g * level),
+                                round(b * level),
                             )
                             show = True
-                            new_pulsing[led] = (
-                                target,
-                                (new_r, new_g, new_b),
-                                direction,
-                                incr,
-                            )
+                            new_pulsing[led] = ((r, g, b), step)
                         self.pulsing = new_pulsing
                 else:
                     self.last_pulse = None

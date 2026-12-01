@@ -51,54 +51,21 @@ class TestLeds(unittest.TestCase):
         )
 
     def test_pulse(self):
-        self.leds.pulse(Led.BOTTOM, 10, 20, 30)
-        time.sleep(2)
+        # Cosine pulse in PULSING_STEPS (10) steps: slow near black and near
+        # the color, black again after 20 steps, then it starts over.
+        self.leds.pulse(Led.BOTTOM, 100, 0, 200)
+        time.sleep(1.3)
+        up = [0, 2, 10, 21, 35, 50, 65, 79, 90, 98, 100]
+        levels = up + up[-2::-1] + up[1:3]
+        calls = self.leds.calls[: 2 * len(levels)]
+        self.assertEqual({call[1] for call in calls[::2]}, {Led.BOTTOM})
+        self.assertEqual([call[2] for call in calls[::2]], levels, "red")
+        self.assertEqual([call[3] for call in calls[::2]], [0] * len(levels))
         self.assertEqual(
-            self.leds.calls[:44],
-            [
-                ("do_set", Led.BOTTOM, 0, 0, 0),
-                "do_show",
-                ("do_set", Led.BOTTOM, 1, 2, 3),
-                "do_show",
-                ("do_set", Led.BOTTOM, 2, 4, 6),
-                "do_show",
-                ("do_set", Led.BOTTOM, 3, 6, 9),
-                "do_show",
-                ("do_set", Led.BOTTOM, 4, 8, 12),
-                "do_show",
-                ("do_set", Led.BOTTOM, 5, 10, 15),
-                "do_show",
-                ("do_set", Led.BOTTOM, 6, 12, 18),
-                "do_show",
-                ("do_set", Led.BOTTOM, 7, 14, 21),
-                "do_show",
-                ("do_set", Led.BOTTOM, 8, 16, 24),
-                "do_show",
-                ("do_set", Led.BOTTOM, 9, 18, 27),
-                "do_show",
-                ("do_set", Led.BOTTOM, 10, 20, 30),
-                "do_show",
-                ("do_set", Led.BOTTOM, 9, 18, 27),
-                "do_show",
-                ("do_set", Led.BOTTOM, 8, 16, 24),
-                "do_show",
-                ("do_set", Led.BOTTOM, 7, 14, 21),
-                "do_show",
-                ("do_set", Led.BOTTOM, 6, 12, 18),
-                "do_show",
-                ("do_set", Led.BOTTOM, 5, 10, 15),
-                "do_show",
-                ("do_set", Led.BOTTOM, 4, 8, 12),
-                "do_show",
-                ("do_set", Led.BOTTOM, 3, 6, 9),
-                "do_show",
-                ("do_set", Led.BOTTOM, 2, 4, 6),
-                "do_show",
-                ("do_set", Led.BOTTOM, 1, 2, 3),
-                "do_show",
-                ("do_set", Led.BOTTOM, 0, 0, 0),
-                "do_show",
-                ("do_set", Led.BOTTOM, 1, 2, 3),
-                "do_show",
-            ],
+            [call[4] for call in calls[::2]],
+            [0, 5, 19, 41, 69, 100, 131, 159, 181, 195, 200]
+            + [195, 181, 159, 131, 100, 69, 41, 19, 5, 0]
+            + [5, 19],
+            "blue",
         )
+        self.assertEqual(calls[1::2], ["do_show"] * len(levels))
