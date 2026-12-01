@@ -54,6 +54,26 @@ class TestNabWeatherd(unittest.TestCase):
         for desc in ("Orage avec grêle", "Orages avec grêle"):
             self.assertEqual(service.normalize_weather_class(desc), desc)
 
+    def test_english_classes(self):
+        # Météo-France sometimes answers in English (issue #1): each English
+        # text gets the class of its French counterpart.
+        service = get_nabweatherd_instance()
+        pairs = {
+            "Overcast sky": "Couvert",
+            "Slight showers": "Averses faibles",
+            "Cloudy": "Eclaircies",
+            "Partly Cloudy": "Peu nuageux",
+            "Fog patches": "Bancs de Brouillard",
+            "Slight snow": "Neige faible",
+            "Storms": "Orages",
+        }
+        for english, french in pairs.items():
+            self.assertEqual(service.normalize_weather_class(english), english)
+            self.assertEqual(
+                NabWeatherd.WEATHER_CLASSES[english][0],
+                NabWeatherd.WEATHER_CLASSES[french][0],
+            )
+
     UNKNOWN_CLASS_DATA = {
         "weather_animation_type": "weather_only",
         "current_weather_class": None,
