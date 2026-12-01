@@ -38,6 +38,7 @@ class RfidDev(Rfid):  # pragma: no cover
         self.__callback = None
         self.__write_condition = asyncio.Condition()
         self.__written_data = None
+        self.__written_tag = None
         if os.path.exists(RfidDev.DEVICE_PATH):
             self.__fd = os.open(RfidDev.DEVICE_PATH, os.O_RDWR)
             self.__loop.add_reader(self.__fd, self._do_read)
@@ -181,7 +182,14 @@ class RfidDev(Rfid):  # pragma: no cover
     def _process_write_blocks(self, data):
         if self.__state != RfidDevState.WRITING_BLOCKS:
             return
-        # Tag is probably still there, avoid unnecessary events.
+        # The written tag is still there: remember it, so the reader's next
+        # UID is not reported as a new tag. nabd may have reported it
+        # removed if it was lifted after reading it, and services would
+        # run its new action right after the write (upstream #389).
+        uid, picture, app = self.__written_tag
+        self.__current_uid = bytearray(uid)
+        self.__current_picture = picture
+        self.__current_app = app
         self.__state = RfidDevState.POLLING_REPEAT
         os.write(self.__fd, b"P")
         asyncio.create_task(self._notify_written_data(data))
@@ -279,7 +287,10 @@ class RfidDev(Rfid):  # pragma: no cover
             return False
         if tech != TagTechnology.ST25TB:
             return False
+        # The removal timer would switch back to polling mid-write.
+        self._cancel_timer()
         self.__state = RfidDevState.WRITING_BLOCKS
+        self.__written_tag = (uid, picture, app)
         first_block = bytearray(RfidDev.NABAZTAG_SIGNATURE) + bytes(
             [picture, app]
         )

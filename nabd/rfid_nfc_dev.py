@@ -458,6 +458,8 @@ class RfidNFCDevSelectTagForWriting(nfcdev.NFCDevStateSelect):
             )
         logging.error(f"Unexpected tag type when writing ({tag_type})")
         self.__future.set_result(False)
+        self.fsm.write_message(nfcdev.NFCIdleModeRequestMessage())
+        return RfidNFCDevDiscoverTags(self.__rfid_dev, self.fsm)
 
 
 class RfidNFCDev(Rfid):  # pragma: no cover
@@ -568,6 +570,11 @@ class RfidNFCDev(Rfid):  # pragma: no cover
             )
             return await future
         finally:
-            # If the task is cancelled, reset the fsm to discover mode.
-            self.__fsm.write_message(nfcdev.NFCIdleModeRequestMessage())
-            self.__fsm.set_state(RfidNFCDevDiscoverTags(self, self.__fsm))
+            # If the task is cancelled (timeout), reset the fsm to discover
+            # mode. After a write, the fsm already waits for the tag's
+            # removal: discovering tags again would report the written tag
+            # as a new one, and services would run its new action
+            # (upstream #389).
+            if future.cancelled() or not future.done():
+                self.__fsm.write_message(nfcdev.NFCIdleModeRequestMessage())
+                self.__fsm.set_state(RfidNFCDevDiscoverTags(self, self.__fsm))
