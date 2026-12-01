@@ -5,6 +5,11 @@ from nabd.leds import Led, LedsSoft
 
 
 class LedsInterface(LedsSoft):
+    # Overrides must be honoured: LedsSoft used to read its own class
+    # attributes, ignoring LedsNeoPixel's PULSING_RATE.
+    PULSING_RATE = 0.05
+    PULSING_STEPS = 10
+
     def __init__(self):
         super().__init__()
         self.calls = []
@@ -47,7 +52,7 @@ class TestLeds(unittest.TestCase):
 
     def test_pulse(self):
         self.leds.pulse(Led.BOTTOM, 10, 20, 30)
-        time.sleep(8)
+        time.sleep(2)
         self.assertEqual(
             self.leds.calls[:44],
             [
