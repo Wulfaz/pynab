@@ -471,23 +471,31 @@ class NabWeatherd(NabInfoService):
             my_place_weather_forecast = client.get_forecast_for_place(place)
             data = my_place_weather_forecast.daily_forecast
             logging.debug(f"data: {data}")
+            # Météo-France only forecasts the next hour's rain in mainland
+            # France: elsewhere (e.g. La Réunion) the rain request fails with
+            # 400 Bad Request (upstream #442).
+            position = my_place_weather_forecast.position
+            rain_available = position.get("rain_product_available") == 1
         except Exception as err:
             logging.error(f"{err}")
             return None
 
         # Rain info
         next_rain = False
-        try:
-            raininfo = client.get_rain(place.latitude, place.longitude)
-            logging.debug(f"rain forecast: {raininfo.forecast}")
-            for five_min_slots in raininfo.forecast:
-                if five_min_slots["rain"] != 1:
-                    next_rain = True
-                    break
-        except Exception as err:
-            logging.error(f"{err}")
-            next_rain = False
-            # todo : prevenir que les infos de rain ne sont pas dispo
+        if not rain_available:
+            logging.debug("no rain forecast for this place")
+        else:
+            try:
+                raininfo = client.get_rain(place.latitude, place.longitude)
+                logging.debug(f"rain forecast: {raininfo.forecast}")
+                for five_min_slots in raininfo.forecast:
+                    if five_min_slots["rain"] != 1:
+                        next_rain = True
+                        break
+            except Exception as err:
+                logging.error(f"{err}")
+                next_rain = False
+                # todo : prevenir que les infos de rain ne sont pas dispo
 
         current_weather_class = self.normalize_weather_class(
             data[0]["weather12H"]["desc"]

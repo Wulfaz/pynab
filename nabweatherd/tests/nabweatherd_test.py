@@ -22,13 +22,17 @@ class FakeMeteoFranceClient:
         {"weather12H": {"desc": "Ensoleillé"}, "T": {"max": 17}},
     ]
     rain_forecast = [{"rain": 1}, {"rain": 2}, {"rain": 1}]
+    position = {"rain_product_available": 1}
+    rain_requests = 0
 
     def get_forecast_for_place(self, place):
         forecast = unittest.mock.Mock()
         forecast.daily_forecast = self.daily_forecast
+        forecast.position = self.position
         return forecast
 
     def get_rain(self, latitude, longitude):
+        FakeMeteoFranceClient.rain_requests += 1
         rain = unittest.mock.Mock()
         rain.forecast = self.rain_forecast
         return rain
@@ -125,6 +129,31 @@ class TestNabWeatherd(unittest.TestCase):
         self.assertEqual(data["today_forecast_max_temp"], 9)
         self.assertEqual(data["tomorrow_forecast_max_temp"], 17)
         self.assertEqual(data["tomorrow_forecast_weather_class"], "Ensoleillé")
+
+    def test_no_rain_product(self):
+        # Météo-France only forecasts the next hour's rain in mainland
+        # France: elsewhere the rain request failed with 400 Bad Request
+        # (upstream #442). It is no longer sent.
+        class FakeOverseasClient(FakeMeteoFranceClient):
+            position = {"name": "Le Tampon"}
+
+        service = get_nabweatherd_instance()
+        config_t = (
+            TestNabWeatherdDB.RENNES_LOCATION,
+            NabWeatherd.UNIT_CELSIUS,
+            "weather_and_rain",
+            3,
+            None,
+            False,
+        )
+        FakeMeteoFranceClient.rain_requests = 0
+        with unittest.mock.patch(
+            "nabweatherd.nabweatherd.MeteoFranceClient", FakeOverseasClient
+        ), unittest.mock.patch("nabweatherd.nabweatherd.Place"):
+            data = async_to_sync(service.fetch_info_data)(config_t)
+        self.assertEqual(FakeMeteoFranceClient.rain_requests, 0)
+        self.assertFalse(data["next_rain"])
+        self.assertEqual(data["today_forecast_weather_class"], "Pluie")
 
     def test_unknown_class_says_nothing(self):
         service = get_nabweatherd_instance()
