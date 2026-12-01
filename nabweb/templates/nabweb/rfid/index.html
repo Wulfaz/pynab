@@ -273,6 +273,9 @@
               status = "{% trans "Supported" %}";
             }
             supported = true;
+          } else if (rfidEvent.locked && (rfidEvent.support == "empty" || rfidEvent.support == "foreign-data")) {
+            // Its blocks are write-protected: it cannot become a Nabaztag tag.
+            status = "{% trans "Locked (cannot be used)" %}";
           } else if (rfidEvent.support == "empty") {
             status = "{% trans "Supported" %}";
             supported = true;
@@ -416,6 +419,11 @@
           });
         }
         writeBtn.on("click", function() {
+          // A disabled button still receives clicks (read-only tag, write
+          // in progress).
+          if (writeBtn.hasClass("disabled")) {
+            return;
+          }
           if (writeBtn.data("foreignDataAlert")) {
             $('#foreignDataWarningModal').modal();
           } else {
