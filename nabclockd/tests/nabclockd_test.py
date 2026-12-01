@@ -160,6 +160,8 @@ class TestNabclockd(NabdMockTestCase):
         self.assertTrue("type" in self.received_packets[2])
         self.assertEqual(self.received_packets[2]["type"], "wakeup")
         self.assertEqual(len(self.received_packets), 3)
+        # nabclockd woke the rabbit up itself: no override.
+        self.assertIsNone(models.Config.load().sleep_wakeup_override)
 
     def test_wakeup_perday(self):
         self.mock_connection_handler = self.wakeup_handler
@@ -234,6 +236,8 @@ class TestNabclockd(NabdMockTestCase):
         self.assertTrue("type" in self.received_packets[1])
         self.assertEqual(self.received_packets[1]["type"], "sleep")
         self.assertEqual(len(self.received_packets), 2)
+        # nabclockd put the rabbit to sleep itself: no override.
+        self.assertIsNone(models.Config.load().sleep_wakeup_override)
 
     def test_sleep_perday(self):
         self.mock_connection_handler = self.sleep_handler
@@ -834,6 +838,53 @@ class TestNabclockd(NabdMockTestCase):
         self.assertTrue("type" in self.received_packets[1])
         self.assertEqual(self.received_packets[1]["type"], "sleep")
         self.assertEqual(len(self.received_packets), 2)
+
+    def _run_external_state_change(self, states, awake_now):
+        """
+        nabd reports states[0] on connection, then states[1] without
+        nabclockd asking for it (pynab_cli, NabBlockly, an app...).
+        """
+        packets = [f'{{"type":"state","state":"{s}"}}\r\n' for s in states]
+        handler = partial(self.packets_handler, states[0], packets)
+        self.mock_connection_handler = handler
+        self.received_packets = []
+        self.packets_handler_called = 0
+        this_loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(this_loop)
+        config = models.Config.load()
+        config.settings_per_day = False
+        config.play_wakeup_sleep_sounds = False
+        current_tz = self.get_system_tz()
+        now = datetime.datetime.now(tz=tz.gettz(current_tz))
+        offset = -2 if awake_now else 2
+        config.wakeup_hour = (now.hour + offset) % 24
+        config.wakeup_min = 0
+        config.sleep_hour = (now.hour - offset) % 24
+        config.sleep_min = 0
+        config.chime_hour = False
+        config.save()
+        service = self.create_service()
+        this_loop.call_later(1, lambda: this_loop.stop())
+        service.run()
+        self.assertEqual(self.packets_handler_called, 1)
+        # nabclockd did not revert the change.
+        self.assertEqual(
+            [packet["type"] for packet in self.received_packets], ["mode"]
+        )
+        return models.Config.load().sleep_wakeup_override
+
+    def test_external_sleep_overrides_schedule(self):
+        override = self._run_external_state_change(
+            ["idle", "asleep"], awake_now=True
+        )
+        self.assertTrue(override)
+
+    def test_external_wakeup_overrides_schedule(self):
+        override = self._run_external_state_change(
+            ["asleep", "idle"], awake_now=False
+        )
+        self.assertFalse(override)
+        self.assertIsNotNone(override)
 
 
 @pytest.mark.skipif(

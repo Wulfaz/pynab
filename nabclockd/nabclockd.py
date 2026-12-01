@@ -29,6 +29,11 @@ class NabClockd(nabservice.NabService):
         self.__boot_date = None
         self.last_time_idle_state = None
         self.ignore_next_idle_packet = False
+        # Whether nabd last reported the rabbit asleep (None: not known yet),
+        # and the state nabclockd asked for with its last sleep or wakeup
+        # packet (None: nothing pending).
+        self.nabd_asleep = None
+        self.requested_asleep = None
 
     async def reload_config(self):
         from . import models
@@ -210,6 +215,7 @@ class NabClockd(nabservice.NabService):
                                 self.writer.write(b'{"type":"sleep"}\r\n')
                                 await self.writer.drain()
                                 self.asleep = None
+                                self.requested_asleep = True
 
                             elif r == "wakeup":
                                 # Check if we need to play the wakeup sound
@@ -230,6 +236,7 @@ class NabClockd(nabservice.NabService):
                                 self.writer.write(b'{"type":"wakeup"}\r\n')
                                 await self.writer.drain()
                                 self.asleep = None
+                                self.requested_asleep = False
                             elif r == "chime":
                                 await self.chime(now.hour)
                                 self.last_chime = now.hour
@@ -260,6 +267,9 @@ class NabClockd(nabservice.NabService):
             and packet["state"] != "playing"
         ):
             async with self.loop_cv:
+                await self.follow_external_sleep_wakeup(
+                    packet["state"] == "asleep"
+                )
                 # If wakeup/sleep sounds are enabled and we receive
                 # an idle packet ..
                 if (
@@ -311,6 +321,20 @@ class NabClockd(nabservice.NabService):
                 self.config.sleep_wakeup_override = False
                 await self.config.save_async()
                 self.loop_cv.notify()
+
+    async def follow_external_sleep_wakeup(self, asleep: bool) -> None:
+        """
+        nabd only falls asleep or wakes up when a client asks it to. When
+        nabclockd did not ask, someone else did (pynab_cli, NabBlockly, an
+        app...): keep that state like a sleep or wakeup tag would, until the
+        schedule agrees, instead of reverting it at the next minute.
+        """
+        if self.nabd_asleep is not None and asleep != self.nabd_asleep:
+            if asleep != self.requested_asleep:
+                self.config.sleep_wakeup_override = asleep
+                await self.config.save_async()
+            self.requested_asleep = None
+        self.nabd_asleep = asleep
 
     def start_service_loop(
         self, loop: asyncio.AbstractEventLoop
