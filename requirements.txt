@@ -19,7 +19,9 @@ https://files.pythonhosted.org/packages/9b/f7/0d5f7d7e76fe972d9f560f687fdc0cab4d
 # current NumPy/types-pytz stubs installed on Python 3.11
 mypy==0.950; python_version < '3.11'
 # django-stubs 5.2 needs mypy >= 1.13; mypy 1.19+ needs librt (no wheels)
-mypy==1.18.2; python_version >= '3.11'
+# piwheels lost the cp313 armv6l/py3 wheel of mypy 1.18.2 (archive1 404, 2026-12-02)
+mypy==1.18.2; python_version >= '3.11' and python_version < '3.13'
+mypy==1.18.1; python_version >= '3.13'
 # pytest-django 3.8 imports pkg_resources, removed in setuptools 81
 setuptools<81; python_version >= '3.11'
 types-pytz==2026.6.0.20261122; python_version >= '3.11'
@@ -39,7 +41,9 @@ pytest-pep8==1.0.6
 asynctest==0.13.0; python_version < '3.11'
 # coverage 6.3 has no Python 3.11 C tracer; its Python tracer crashes
 coverage==6.3.2; python_version < '3.11'
-coverage==7.6.12; python_version >= '3.11'
+# piwheels lost the cp313 armv6l/py3 wheel of coverage 7.6.12 (archive1 404, 2026-12-02)
+coverage==7.6.12; python_version >= '3.11' and python_version < '3.13'
+coverage==7.6.11; python_version >= '3.13'
 black==23.3.0; python_version == '3.7'
 black==24.10.0; python_version != '3.7'
 flake8==5.0.4
@@ -48,7 +52,9 @@ pre_commit==2.17.0
 pyalsaaudio==0.9.0; sys_platform == 'linux' and python_version < '3.13'
 # 0.9.0 does not build on Python 3.13 (PyUnicode_AS_DATA was removed)
 pyalsaaudio==0.11.0; sys_platform == 'linux' and python_version >= '3.13'
-rpi-ws281x==4.3.3; sys_platform == 'linux' and ('armv6l' in platform_machine or 'armv7l' in platform_machine or 'aarch64' in platform_machine)
+# piwheels lost the cp313 armv6l/py3 wheel of rpi-ws281x 4.3.3 (archive1 404, 2026-12-02)
+rpi-ws281x==4.3.3; sys_platform == 'linux' and ('armv6l' in platform_machine or 'armv7l' in platform_machine or 'aarch64' in platform_machine) and python_version < '3.13'
+rpi-ws281x==4.3.4; sys_platform == 'linux' and ('armv6l' in platform_machine or 'armv7l' in platform_machine or 'aarch64' in platform_machine) and python_version >= '3.13'
 # Kernel 6.6+ (Bookworm) breaks RPi.GPIO edge detection: Python 3.11 venvs
 # (Bookworm) use its drop-in replacement rpi-lgpio (needs liblgpio-dev)
 RPi.GPIO==0.7.1; sys_platform == 'linux' and ('armv6l' in platform_machine or 'armv7l' in platform_machine or 'aarch64' in platform_machine) and python_version < '3.11'
@@ -112,7 +118,9 @@ typing_extensions==4.12.2; python_version != '3.7'
 pathspec==0.9.0
 toml==0.10.2
 appdirs==1.4.4
-regex==2022.3.2
+# piwheels lost the cp313 armv6l/py3 wheel of regex 2022.3.2 (archive1 404, 2026-12-02)
+regex==2022.3.2; python_version < '3.13'
+regex==2022.3.15; python_version >= '3.13'
 typed_ast==1.5.2; python_version < '3.11'
 click==8.1.2
 pytz==2024.1
@@ -185,7 +193,9 @@ docopt==0.6.2
 joblib==1.2.0; python_version < '3.11'
 joblib==1.6.0; python_version >= '3.11'
 python_crfsuite==0.9.7; python_version < '3.11'
-python-crfsuite==0.9.11; python_version >= '3.11'
+# piwheels lost the cp313 armv6l/py3 wheel of python-crfsuite 0.9.11 (archive1 404, 2026-12-02)
+python-crfsuite==0.9.11; python_version >= '3.11' and python_version < '3.13'
+python-crfsuite==0.9.12; python_version >= '3.13'
 tabulate==0.8.9
 tqdm==4.66.3
 requests==2.31.0; python_version == '3.7'
