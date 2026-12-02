@@ -12,7 +12,9 @@ Django==3.2.25; python_version == '3.7'
 django-stubs==1.11.0; python_version < '3.11'
 django-stubs==5.2.9; python_version >= '3.11'
 django-stubs-ext==0.4.0; python_version < '3.11'
-django-stubs-ext==5.2.9; python_version >= '3.11'
+# piwheels lists django_stubs_ext 5.2.9 but its archive1 server returns 404
+# for the file (2026-12-02): take this pure-Python wheel from PyPI
+https://files.pythonhosted.org/packages/9b/f7/0d5f7d7e76fe972d9f560f687fdc0cab4db9e1624fd90728ca29b4ed7a63/django_stubs_ext-5.2.9-py3-none-any.whl; python_version >= '3.11'
 # mypy 0.950 parses stubs with Python 3.6 grammar and cannot read the
 # current NumPy/types-pytz stubs installed on Python 3.11
 mypy==0.950; python_version < '3.11'
