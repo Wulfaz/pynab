@@ -1,6 +1,7 @@
 name: 🔧 Drivers (Trixie)
-# Quick check that the kernel drivers build against the Trixie kernel
-# (linux-headers-rpi-v6), without building a whole image.
+# Quick check that the kernel drivers build against the Trixie kernels
+# (linux-headers-rpi-v6 for the Pi Zero W, rpi-v7 and rpi-v8 for the
+# Pi Zero 2 W in 32 and 64 bits), without building a whole image.
 on:
   push:
     branches:
@@ -12,22 +13,41 @@ on:
 
 jobs:
   build_drivers:
-    name: Build drivers (DietPi Trixie, armv6l)
+    name: Build drivers (DietPi Trixie, rpi-${{ matrix.flavour }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flavour: [v6, v7, v8]
+        include:
+        - flavour: v6
+          cpu: arm1176
+          cpu_info: cpuinfo/raspberrypi_zero_w
+          base_image: https://dietpi.com/downloads/images/DietPi_RPi1-ARMv6-Trixie.img.xz
+        - flavour: v7
+          cpu: cortex-a7
+          cpu_info: cpuinfo/raspberrypi_zero2_w
+          base_image: https://dietpi.com/downloads/images/DietPi_RPi2-ARMv7-Trixie.img.xz
+        - flavour: v8
+          cpu: cortex-a53
+          cpu_info: cpuinfo/raspberrypi_zero2_w_arm64
+          base_image: https://dietpi.com/downloads/images/DietPi_RPi234-ARMv8-Trixie.img.xz
     steps:
       - name: Build drivers in chroot environment
         uses: pguyot/arm-runner-action@45f370abd7eed1b20397277e5ec0cb0a31adb026  # main 2026-09-26 (Ubuntu 26.04 runner support; no release tag yet)
         with:
-          base_image: dietpi:rpi_armv6_trixie
-          cpu: arm1176
-          cpu_info: cpuinfo/raspberrypi_zero_w
+          base_image: ${{ matrix.base_image }}
+          cpu: ${{ matrix.cpu }}
+          cpu_info: ${{ matrix.cpu_info }}
           image_additional_mb: 2048
           optimize_image: no
           shell: /bin/bash
           commands: |
             set -eu
             apt-get update -y --allow-releaseinfo-change
-            apt-get install --no-install-recommends -y git gcc libc6-dev make device-tree-compiler libasound2-dev linux-image-rpi-v6 linux-headers-rpi-v6
+            apt-get install --no-install-recommends -y git gcc libc6-dev make device-tree-compiler libasound2-dev linux-image-rpi-${{ matrix.flavour }} linux-headers-rpi-${{ matrix.flavour }}
+            uname -m
+            dpkg-query -W 'linux-image-rpi-*' 'linux-headers-rpi-*'
             for dir in /lib/modules/*/build
             do
               if [ ! -x "${dir}/scripts/dtc/dtc" ]; then
