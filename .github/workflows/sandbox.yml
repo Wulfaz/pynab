@@ -11,7 +11,7 @@ jobs:
 
     steps:
       - name: Checkout pynab
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
         with:
           repository: ${{ github.repository }}
 
@@ -33,7 +33,7 @@ jobs:
 
     steps:
       - name: Checkout pynab with tags
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
         with:
           # repository hosting the nigthly build
           repository: ${{ github.repository }}
