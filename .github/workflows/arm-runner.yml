@@ -40,7 +40,7 @@ jobs:
           experimental: true
     steps:
       - name: Checkout pynab
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run test suite in chroot environment
         uses: pguyot/arm-runner-action@45f370abd7eed1b20397277e5ec0cb0a31adb026  # main 2026-09-26 (Ubuntu 26.04 runner support; no release tag yet)
@@ -98,7 +98,7 @@ jobs:
           experimental: true
     steps:
       - name: Checkout pynab
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Define the image name
         id: image_and_branch_name
@@ -210,7 +210,7 @@ jobs:
           fi
 
       - name: Checkout pynab with its history and tags
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           path: pynab
@@ -246,7 +246,7 @@ jobs:
             -f ref=refs/tags/latest -f sha="${GITHUB_SHA}"
 
       - name: Download the image artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: images
 
