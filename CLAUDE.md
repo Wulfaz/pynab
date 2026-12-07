@@ -15,12 +15,12 @@ Pynab drives Nabaztag (v1) and Nabaztag:tag (v2) rabbits fitted with a TagTagTag
 - Images: every build makes `pynab-<name>-zero_dietpi.img.xz` (Pi Zero W, DietPi RPi1-ARMv6, the tested one) and two experimental Pi Zero 2 W images (#4), `zero2_dietpi` (DietPi RPi2-ARMv7, armv7l, Debian armhf) and `zero2_64_dietpi` (DietPi RPi234-ARMv8, aarch64). Nobody here owns a Zero 2 W: these are only checked in QEMU. Their jobs have `continue-on-error`, so their failure does not block the Zero W image or the release.
 - Versions: `v<upstream base>+wz<fork version>`. The upstream base stays `1.0.2` until upstream releases again. `wz1.x.y` = Bookworm fixes and features, `wz2.0.0` = Trixie, `wz3.0.0` = Forky.
 - `fl`: f-laurens' branch (Bullseye, Python 3.9), the base of this fork. `nabaztag2018/pynab` is the original upstream.
-- Release gotchas (`marvinpinto/action-automatic-releases`):
-  - It cannot find an existing *draft*, so every `releng` push creates a new draft holding only the commits since the previous build. After each build, copy the previous draft's notes into the new one, delete the old draft only with the maintainer's OK, then set `tag_name=latest` on it (`gh api -X PATCH repos/Wulfaz/pynab/releases/<id>`).
-  - A tag build also creates a **draft** release (`draft: true`), published by hand after a test on a rabbit (`gh api -X PATCH .../releases/<id> -f tag_name=<tag> -F draft=false -f make_latest=true`). Its generated changelog can be empty (wz2.0.0): write the notes plus a changelog built from `git log <previous tag>..<tag>`.
+- Releases (`softprops/action-gh-release`, pinned by SHA in `arm-runner.yml`; it replaced `marvinpinto/action-automatic-releases` in Dec. 2026):
+  - A `releng` build moves the `latest` tag to its commit and creates or updates the single `latest` draft prerelease: it reuses the existing draft, replaces its images and rewrites its notes. Notes = the commits since the last `v*` tag (`git log`) + GitHub's generated notes (merged PRs, "Full Changelog" link). Do not edit these notes by hand: the next `releng` build overwrites them.
+  - A tag build creates a **draft** release for the tag with the same kind of notes (commits since the previous `v*` tag). Add the hand-written notes on top, then publish it after a test on a rabbit (`gh api -X PATCH .../releases/<id> -f tag_name=<tag> -F draft=false -f make_latest=true`).
   - Always pass `tag_name` when PATCHing a draft: a PATCH without it detached the draft from its tag.
-  - Pushing `releng` and a tag on the same commit builds two images; for a release, cancel the `releng` Build run (its draft would duplicate the tag's).
-  - Publishing a draft recreates its tag (lightweight). Never re-push a release tag: the tag build would replace the release.
+  - Pushing `releng` and a tag on the same commit builds two images; for a release, cancel the `releng` Build run (its notes would be empty, its images duplicate the tag's).
+  - Never re-push or re-run a release tag: the tag build would find the published release, replace its images and overwrite its hand-written notes.
   - Draft release URLs are `/releases/tag/untagged-*`; find drafts with `gh api repos/Wulfaz/pynab/releases`.
 
 ## Commands

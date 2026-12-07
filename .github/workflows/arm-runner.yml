@@ -209,27 +209,73 @@ jobs:
              echo "RELEASE_NAME=${GITHUB_REF/refs\/heads\//}" >> $GITHUB_OUTPUT
           fi
 
+      - name: Checkout pynab with its history and tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: pynab
+
+      # The changelog lists the commits since the previous release tag: we
+      # push to trixie without pull requests, so GitHub's generated notes
+      # alone would only hold a "Full Changelog" link.
+      - name: Write the changelog
+        run: |
+          cd pynab
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            previous=$(git describe --tags --abbrev=0 --match 'v*' HEAD^)
+          else
+            previous=$(git describe --tags --abbrev=0 --match 'v*' HEAD)
+          fi
+          {
+            echo "## Commits since ${previous}"
+            echo
+            git log --no-merges --format='- %s (%h)' "${previous}..HEAD"
+          } > ../CHANGELOG.md
+          cat ../CHANGELOG.md
+
+      # The releng prerelease is tagged latest: move the tag to this commit,
+      # or GitHub would attach the draft and its notes to the previous one.
+      - name: Move the latest tag to this commit
+        if: github.ref == 'refs/heads/releng'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/latest" \
+            -f sha="${GITHUB_SHA}" -F force=true \
+          || gh api "repos/${GITHUB_REPOSITORY}/git/refs" \
+            -f ref=refs/tags/latest -f sha="${GITHUB_SHA}"
+
       - name: Download the image artifacts
         uses: actions/download-artifact@v4
+        with:
+          path: images
 
+      # softprops reuses an existing draft with the same tag: a new releng
+      # build replaces the images and notes of the latest draft instead of
+      # creating another one.
       - name: Create release with releng image
         if: github.ref == 'refs/heads/releng'
-        uses: "marvinpinto/action-automatic-releases@v1.2.1"
+        uses: softprops/action-gh-release@bf086daee56da7ada83549cda7cd1bdfa0780815 # v3.0.5
         with:
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          automatic_release_tag: "latest"
+          tag_name: latest
+          target_commitish: ${{ github.sha }}
+          name: Prerelease
           prerelease: true
           draft: true
-          title: "Prerelease"
-          files: pynab-${{ steps.release_name.outputs.RELEASE_NAME }}-*.img.xz/pynab-${{ steps.release_name.outputs.RELEASE_NAME }}-*.img.xz
+          body_path: CHANGELOG.md
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: images/pynab-${{ steps.release_name.outputs.RELEASE_NAME }}-*.img.xz/pynab-${{ steps.release_name.outputs.RELEASE_NAME }}-*.img.xz
 
       - name: Create release with release image
         if: startsWith(github.ref, 'refs/tags/')
-        uses: "marvinpinto/action-automatic-releases@v1.2.1"
+        uses: softprops/action-gh-release@bf086daee56da7ada83549cda7cd1bdfa0780815 # v3.0.5
         with:
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          automatic_release_tag: ${{ steps.release_name.outputs.RELEASE_NAME }}
+          tag_name: ${{ steps.release_name.outputs.RELEASE_NAME }}
+          name: ${{ steps.release_name.outputs.RELEASE_NAME }}
           prerelease: false
           draft: true
-          title: ${{ steps.release_name.outputs.RELEASE_NAME }}
-          files: pynab-${{ steps.release_name.outputs.RELEASE_NAME }}-*.img.xz/pynab-${{ steps.release_name.outputs.RELEASE_NAME }}-*.img.xz
+          body_path: CHANGELOG.md
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: images/pynab-${{ steps.release_name.outputs.RELEASE_NAME }}-*.img.xz/pynab-${{ steps.release_name.outputs.RELEASE_NAME }}-*.img.xz
