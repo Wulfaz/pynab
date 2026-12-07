@@ -8,6 +8,11 @@ This fork runs Pynab on Debian 13 (Trixie) with Python 3.13, and still on
 Debian 12 (Bookworm) with Python 3.11. Its development branch is `trixie`;
 `releng` is the branch release images are built from. The `bookworm` branch is
 frozen at v1.0.2+wz1.0.0.
+Each build makes three images: `zero_dietpi` for the Raspberry Pi Zero W, and
+two experimental ones for the Raspberry Pi Zero 2 W, `zero2_dietpi` (32 bits,
+armv7l) and `zero2_64_dietpi` (64 bits, aarch64). The Zero 2 W images are not
+tested on a rabbit yet: reports are welcome on
+[#4](https://github.com/Wulfaz/pynab/issues/4).
 Problems that also happen on the [original project](https://github.com/nabaztag2018/pynab)
 are best reported there too.
 
@@ -113,8 +118,9 @@ If your pull request is related to an open issue *XXX*, make sure your initial c
 starts with *Resolves #XXX*, so that the pull request is automatically linked to the issue.
 
 Tests will be run through GitHub Actions, covering code style, code quality
-and unit tests (Python 3.11 and 3.13), and building a Trixie image in an
-emulated Raspberry Pi Zero.
+and unit tests (Python 3.11 and 3.13), and building Trixie images in an
+emulated Raspberry Pi Zero W and Zero 2 W. A failure of the experimental
+Zero 2 W jobs does not fail the build.
 
 If tests fail, fix them and push to the branch, either with new commits or
 by amending. Once tests pass, your request will be reviewed.

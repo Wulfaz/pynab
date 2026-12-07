@@ -15,15 +15,29 @@ jobs:
   test_suite:
     name: Run test suite
     runs-on: ubuntu-latest
+    # The Pi Zero 2 W targets are experimental (#4): their failure must not
+    # block the Pi Zero W image and its release.
+    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
-        target: [zero_dietpi]
+        target: [zero_dietpi, zero2_dietpi, zero2_64_dietpi]
         include:
         - target: zero_dietpi
           cpu: arm1176
           cpu_info: cpuinfo/raspberrypi_zero_w
           base_image: https://dietpi.com/downloads/images/DietPi_RPi1-ARMv6-Trixie.img.xz
+          experimental: false
+        - target: zero2_dietpi
+          cpu: cortex-a7
+          cpu_info: cpuinfo/raspberrypi_zero2_w
+          base_image: https://dietpi.com/downloads/images/DietPi_RPi2-ARMv7-Trixie.img.xz
+          experimental: true
+        - target: zero2_64_dietpi
+          cpu: cortex-a53
+          cpu_info: cpuinfo/raspberrypi_zero2_w_arm64
+          base_image: https://dietpi.com/downloads/images/DietPi_RPi234-ARMv8-Trixie.img.xz
+          experimental: true
     steps:
       - name: Checkout pynab
         uses: actions/checkout@v4
@@ -59,15 +73,29 @@ jobs:
   create_image:
     name: Build image
     runs-on: ubuntu-latest
+    # The Pi Zero 2 W targets are experimental (#4): their failure must not
+    # block the Pi Zero W image and its release.
+    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
-        target: [zero_dietpi]
+        target: [zero_dietpi, zero2_dietpi, zero2_64_dietpi]
         include:
         - target: zero_dietpi
           cpu: arm1176
           cpu_info: cpuinfo/raspberrypi_zero_w
           base_image: https://dietpi.com/downloads/images/DietPi_RPi1-ARMv6-Trixie.img.xz
+          experimental: false
+        - target: zero2_dietpi
+          cpu: cortex-a7
+          cpu_info: cpuinfo/raspberrypi_zero2_w
+          base_image: https://dietpi.com/downloads/images/DietPi_RPi2-ARMv7-Trixie.img.xz
+          experimental: true
+        - target: zero2_64_dietpi
+          cpu: cortex-a53
+          cpu_info: cpuinfo/raspberrypi_zero2_w_arm64
+          base_image: https://dietpi.com/downloads/images/DietPi_RPi234-ARMv8-Trixie.img.xz
+          experimental: true
     steps:
       - name: Checkout pynab
         uses: actions/checkout@v4

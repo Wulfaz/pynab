@@ -303,6 +303,8 @@ if [ $makerfaire2018 -eq 0 ]; then
     case "${kaldi_platform}" in
       raspbian13-*) kaldi_platform="raspbian12-armv6l" ;;
       debian13-aarch64) kaldi_platform="debian12-aarch64" ;;
+      # DietPi's ARMv7 image (Pi Zero 2 W, 32 bits) is Debian armhf
+      debian13-armv7l) kaldi_platform="raspbian12-armv7l" ;;
     esac
     echo "Installing precompiled ${kaldi_platform} Kaldi into ${kaldi_dir}"
     kaldi_archive="${kaldi_release}/kaldi-${kaldi_release}-linux_${kaldi_platform}.tar.xz"
@@ -431,10 +433,12 @@ if [ "${py_ver}" = "3.11" -o "${py_ver}" = "3.13" ]; then
   venv/bin/python -m pip install --no-cache-dir --upgrade "pip>=23.1,<25"
 fi
 debian_version_id=$(. /etc/os-release && echo "${VERSION_ID:-0}")
-if [ "$(dpkg --print-architecture)" = "armhf" ] && [ "${debian_version_id}" -ge 12 ] 2>/dev/null; then
+dpkg_arch=$(dpkg --print-architecture)
+if [ "${dpkg_arch}" = "armhf" -o "${dpkg_arch}" = "arm64" ] && [ "${debian_version_id}" -ge 12 ] 2>/dev/null; then
   # Kernel 6.6+ (Bookworm) numbers GPIOs from 512, which breaks RPi.GPIO edge
   # detection ("Could not set edge detection"): use its drop-in replacement
-  # rpi-lgpio, which goes through /dev/gpiochip. lgpio is built from source.
+  # rpi-lgpio, which goes through /dev/gpiochip. lgpio is built from source
+  # (no cp313 wheel on piwheels, nor an aarch64 one on PyPI).
   sudo apt-get install --no-install-recommends -y gcc swig liblgpio-dev
   # Both packages own the RPi/GPIO files: if RPi.GPIO got installed (even over
   # rpi-lgpio), remove both so that rpi-lgpio is reinstalled with its files.

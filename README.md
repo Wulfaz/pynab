@@ -20,6 +20,13 @@ Les [releases](https://github.com/Wulfaz/pynab/releases) de ce fork sont des ima
 - depuis la v1.0.2+wz2.0.0 : Debian 13 (Trixie), Python 3.13, noyau 6.18 ;
 - v1.0.2+wz1.0.0 : Debian 12 (Bookworm), Python 3.11, noyau 6.12.
 
+Chaque release contient une image par carte Raspberry Pi :
+- `pynab-<version>-zero_dietpi.img.xz` : Raspberry Pi Zero W (l'image testée) ;
+- `pynab-<version>-zero2_dietpi.img.xz` : Raspberry Pi Zero 2 W, 32 bits (armv7l) ;
+- `pynab-<version>-zero2_64_dietpi.img.xz` : Raspberry Pi Zero 2 W, 64 bits (aarch64).
+
+Les images Zero 2 W sont **expérimentales** : elles sont construites et testées par l'intégration continue (émulation), mais pas encore sur un vrai lapin. Avec ses 512 Mo de mémoire, comme le Zero W, l'image 32 bits est à préférer : en 64 bits, les processus Python occupent plus de mémoire et le lapin utilise davantage le swap. Une carte SD préparée pour un Zero W ne convient pas à un Zero 2 W, et inversement (noyau, pilotes et paquets Python différents) : flashez l'image de votre carte. Merci de signaler vos essais, réussis ou non, dans l'issue [#4](https://github.com/Wulfaz/pynab/issues/4).
+
 Avant de flasher la carte, lisez la section « Before you start » de la release : identifiants par défaut, assistant DietPi à la première connexion SSH, nom d'hôte quand il y a plusieurs lapins sur le même réseau.
 
 Un lapin en Bookworm reçoit les nouvelles versions de Pynab par la mise à jour habituelle (le code fonctionne sur les deux versions de Debian), mais son système reste en Bookworm. Pour passer en Trixie, il faut flasher la nouvelle image : la mise à niveau du système en place (Bookworm → Trixie) n'est pas prise en charge.
